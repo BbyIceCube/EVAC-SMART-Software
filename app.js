@@ -174,6 +174,91 @@
     { kind: "room-mid", pts: [[510, 662], [683, 662], [683, 760], [605, 760], [605, 768], [510, 768]] },
   ];
 
+  // 8 Corridor Zones (exact partition of the walkable corridor network)
+  const ZONES = [
+    {
+      id: "zone-1",
+      name: "Zone 1",
+      swatch: "#38bdf8",
+      light: "#cfeaf8",
+      dark: "#244359",
+      labelPos: [104, 185],
+      pts: [[12, 149], [369, 149], [369, 221], [12, 221]],
+    },
+    {
+      id: "zone-2",
+      name: "Zone 2",
+      swatch: "#818cf8",
+      light: "#dcdff9",
+      dark: "#31355e",
+      labelPos: [495, 185],
+      pts: [[369, 149], [683, 149], [683, 221], [369, 221]],
+    },
+    {
+      id: "zone-3",
+      name: "Zone 3",
+      swatch: "#2dd4bf",
+      light: "#c8efe6",
+      dark: "#1f4745",
+      labelPos: [320, 410],
+      pts: [
+        [271, 221],
+        ...arcPoints(403, 255, 34, Math.PI * 1.5, Math.PI, 14),
+        [369, 297],
+        [427, 297],
+        [427, 352],
+        ...arcPoints(403, 386, 34, Math.PI * 1.5, Math.PI, 14),
+        [369, 582],
+        [271, 582],
+      ],
+    },
+    {
+      id: "zone-4",
+      name: "Zone 4",
+      swatch: "#f59e0b",
+      light: "#f8e4b7",
+      dark: "#544123",
+      labelPos: [104, 622],
+      pts: [[12, 582], [369, 582], [369, 662], [12, 662]],
+    },
+    {
+      id: "zone-5",
+      name: "Zone 5",
+      swatch: "#fb7185",
+      light: "#fad3dc",
+      dark: "#562c38",
+      labelPos: [495, 624],
+      pts: [[369, 587], [683, 587], [683, 662], [369, 662]],
+    },
+    {
+      id: "zone-6",
+      name: "Zone 6",
+      swatch: "#c084fc",
+      light: "#e8d3f9",
+      dark: "#442c59",
+      labelPos: [640, 410],
+      pts: [[593, 221], [683, 221], [683, 359], [702, 359], [702, 482], [683, 482], [683, 587], [593, 587]],
+    },
+    {
+      id: "zone-7",
+      name: "Zone 7",
+      swatch: "#84cc16",
+      light: "#dcedc1",
+      dark: "#354a24",
+      labelPos: [842, 198],
+      pts: [[683, 149], [915, 149], [915, 352], [893, 352], [893, 482], [820, 482], [820, 258], [683, 258]],
+    },
+    {
+      id: "zone-8",
+      name: "Zone 8",
+      swatch: "#fb923c",
+      light: "#fad8bc",
+      dark: "#573722",
+      labelPos: [786, 568],
+      pts: [[683, 482], [893, 482], [893, 662], [683, 662]],
+    },
+  ];
+
   // Straight wall segments: [x1, y1, x2, y2, thickness]
   const EXT = 6.5;
   const INT = 4.6;
@@ -1149,15 +1234,75 @@
     return pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
   }
 
+  const ZONE_SAMPLE_STEP = 16;
+  const ZONE_CORRIDOR_WIDTH_M = 3.6;
+  const zoneSamplePoints = [];
+
+  function buildZoneSamples() {
+    zoneSamplePoints.length = 0;
+    for (const z of ZONES) {
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (const [x, y] of z.pts) {
+        if (x < minX) minX = x;
+        if (y < minY) minY = y;
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+      }
+      const pts = [];
+      for (let x = minX + ZONE_SAMPLE_STEP * 0.5; x < maxX; x += ZONE_SAMPLE_STEP) {
+        for (let y = minY + ZONE_SAMPLE_STEP * 0.5; y < maxY; y += ZONE_SAMPLE_STEP) {
+          if (pointInPolygon(x, y, z.pts)) pts.push([x, y]);
+        }
+      }
+      zoneSamplePoints.push(pts);
+    }
+  }
+
+  function computeZoneHazards(fires = state.fires) {
+    const cellM = ZONE_SAMPLE_STEP / PIXELS_PER_METER;
+    const cellWeight = (cellM * cellM) / ZONE_CORRIDOR_WIDTH_M;
+    return ZONES.map((z, idx) => {
+      if (!fires || fires.length === 0) return { zone: z, hazard: 0 };
+      const pts = zoneSamplePoints[idx] || [];
+      let sum = 0;
+      for (let i = 0; i < pts.length; i++) {
+        const h = evaluatePointHazard(pts[i][0], pts[i][1], fires);
+        sum += h.total * cellWeight;
+      }
+      const val = sum < 0.08 ? 0 : Math.round(sum * 10) / 10;
+      return { zone: z, hazard: val };
+    });
+  }
+
   const doorSvgNodes = [];
+  const zoneSvgPolys = new Map();
 
   function render2DPlan() {
     const pal = currentPalette();
+    const dark = isDarkScheme();
     planRoot.innerHTML = "";
     doorSvgNodes.length = 0;
+    zoneSvgPolys.clear();
 
     // 1. Base footprint
     planRoot.appendChild(svgEl("polygon", { points: ptsToStr(OUTER_FOOTPRINT), fill: pal.corridor }));
+
+    // 1b. Distinct colored corridor zones (Zone 1 - Zone 8)
+    const zonesGroup = svgEl("g", { id: "plan-zones-group" });
+    for (const z of ZONES) {
+      const poly = svgEl("polygon", {
+        class: "zone-poly",
+        "data-zone-id": z.id,
+        points: ptsToStr(z.pts),
+        fill: dark ? z.dark : z.light,
+        stroke: z.swatch,
+        "stroke-width": 1.1,
+        "stroke-opacity": dark ? 0.45 : 0.55,
+      });
+      zonesGroup.appendChild(poly);
+      zoneSvgPolys.set(z.id, poly);
+    }
+    planRoot.appendChild(zonesGroup);
 
     // 2. Room fills
     const roomsGroup = svgEl("g");
@@ -1301,6 +1446,21 @@
     }
     planRoot.appendChild(windowsGroup);
 
+    // 7. Subtle Zone Labels (Zone 1 - Zone 8)
+    const zoneLabelsGroup = svgEl("g", { id: "plan-zone-labels" });
+    for (const z of ZONES) {
+      const lbl = svgEl("text", {
+        x: z.labelPos[0],
+        y: z.labelPos[1],
+        class: "zone-label-2d",
+        fill: dark ? "#f1f5f9" : "#1e293b",
+        "fill-opacity": dark ? 0.72 : 0.65,
+      });
+      lbl.textContent = z.name;
+      zoneLabelsGroup.appendChild(lbl);
+    }
+    planRoot.appendChild(zoneLabelsGroup);
+
     update2DDoors(state.doorAnim);
     render2DFires();
     render2DRouteOverlay();
@@ -1357,13 +1517,13 @@
       titleEl.textContent = `Click to remove fire (${f.density}%)`;
       g.appendChild(titleEl);
 
-      // Transparent hitbox around flame logo for effortless click-to-remove
+      // Transparent hitbox covering both the flame icon and the top-right remove badge
       g.appendChild(
         svgEl("rect", {
-          x: -14,
-          y: -18,
-          width: 28,
-          height: 34,
+          x: -15,
+          y: -21,
+          width: 34,
+          height: 38,
           rx: 6,
           fill: "transparent",
         })
@@ -1647,6 +1807,7 @@
     const vp = document.getElementById("viewport-2d");
     let dragging = false;
     let moved = false;
+    let downFireId = null;
     let downX = 0, downY = 0;
     let lastX = 0, lastY = 0;
 
@@ -1658,6 +1819,8 @@
 
     vp.addEventListener("pointerdown", (e) => {
       if (e.button !== 0) return;
+      const marker = e.target && e.target.closest ? e.target.closest(".fire-marker") : null;
+      downFireId = marker ? Number(marker.dataset.fireId) : null;
       dragging = true;
       moved = false;
       downX = lastX = e.clientX;
@@ -1682,19 +1845,25 @@
 
     vp.addEventListener("pointerup", (e) => {
       if (dragging && !moved) {
-        const pt = clientToPlan2D(e.clientX, e.clientY);
-        const hitFire = findFireAtPoint(pt.x, pt.y);
-        if (hitFire) {
-          removeFireById(hitFire.id);
-        } else if (pointInPolygon(pt.x, pt.y, OUTER_FOOTPRINT)) {
-          handleMapPick(pt.x, pt.y);
+        if (downFireId !== null) {
+          removeFireById(downFireId);
+        } else {
+          const pt = clientToPlan2D(e.clientX, e.clientY);
+          const hitFire = findFireAtPoint(pt.x, pt.y);
+          if (hitFire) {
+            removeFireById(hitFire.id);
+          } else if (pointInPolygon(pt.x, pt.y, OUTER_FOOTPRINT)) {
+            handleMapPick(pt.x, pt.y);
+          }
         }
       }
+      downFireId = null;
       dragging = false;
       vp.classList.remove("is-dragging");
     });
 
     vp.addEventListener("pointercancel", () => {
+      downFireId = null;
       dragging = false;
       vp.classList.remove("is-dragging");
     });
@@ -2293,6 +2462,10 @@
     const winTopH = baseWallH * 0.80;
 
     opaque.addPolygonSlab(OUTER_FOOTPRINT, -0.016, 0.0, hexToRgb01(pal.corridor), pal.plinth);
+    const dark = isDarkScheme();
+    for (const z of ZONES) {
+      opaque.addPolygonSlab(z.pts, 0.0, 0.0007, hexToRgb01(dark ? z.dark : z.light));
+    }
     for (const room of ROOMS) {
       opaque.addPolygonSlab(room.pts, 0.0, 0.0014, hexToRgb01(pal[room.kind]));
     }
@@ -2736,15 +2909,18 @@
   const exitCompare = document.getElementById("exit-compare");
   const routeError = document.getElementById("route-error");
 
+  const zonePanel = document.getElementById("zone-panel");
+  const btnToggleZonePanel = document.getElementById("btn-toggle-zone-panel");
+  const zoneHazardListEl = document.getElementById("zone-hazard-list");
+  const zoneStatusBadge = document.getElementById("zone-status-badge");
   const firePanel = document.getElementById("fire-panel");
   const btnToggleFirePanel = document.getElementById("btn-toggle-fire-panel");
   const fireDensitySlider = document.getElementById("fire-density");
   const fireDensityReadout = document.getElementById("fire-density-readout");
   const btnAddFire = document.getElementById("btn-add-fire");
+  const addFireLabel = document.getElementById("add-fire-label");
   const btnClearFires = document.getElementById("btn-clear-fires");
   const fireListEl = document.getElementById("fire-list");
-  const fireHint = document.getElementById("fire-hint");
-  const navHint = document.getElementById("nav-hint");
 
   const modeButtons = document.querySelectorAll("[data-mode-btn]");
   const presetButtons = document.querySelectorAll("[data-preset]");
@@ -2788,9 +2964,11 @@
     let bestDist = Infinity;
     for (const f of state.fires) {
       const s = 0.72 + 0.85 * (f.density / 100);
-      const hitR = Math.max(15, 16 * s);
+      const lx = (x - f.x) / s;
+      const ly = (y - f.y) / s;
+      const inBox = lx >= -15 && lx <= 19 && ly >= -21 && ly <= 17;
       const dist = Math.hypot(x - f.x, y - f.y);
-      if (dist <= hitR && dist < bestDist) {
+      if ((inBox || dist <= Math.max(15, 16 * s)) && dist < bestDist) {
         best = f;
         bestDist = dist;
       }
@@ -2801,11 +2979,10 @@
   function setFirePlacementMode(active) {
     state.placingFire = active;
     btnAddFire.setAttribute("aria-pressed", String(active));
+    if (addFireLabel) {
+      addFireLabel.textContent = active ? "Placing" : "Add Fire";
+    }
     workspace.classList.toggle("is-placing-fire", active);
-    fireHint.classList.toggle("is-fire-mode", active);
-    fireHint.textContent = active
-      ? `Fire mode (${state.fireDensity}%): Click on the floor plan to add fire, or click an existing fire icon to remove it.`
-      : "Click Add Fire to place fires, or click any fire icon on the plan to remove it.";
   }
 
   function handleMapPick(x, y) {
@@ -2827,6 +3004,7 @@
     state.fires.push({ id: state.nextFireId++, x: fx, y: fy, density });
     renderFireList();
     render2DFires();
+    renderZoneHazards();
     if (state.userLoc) {
       setUserLocation(state.userLoc.x, state.userLoc.y, null);
     } else {
@@ -2838,6 +3016,7 @@
     state.fires = state.fires.filter((f) => f.id !== id);
     renderFireList();
     render2DFires();
+    renderZoneHazards();
     if (state.userLoc) {
       setUserLocation(state.userLoc.x, state.userLoc.y, null);
     } else {
@@ -2850,10 +3029,66 @@
     setFirePlacementMode(false);
     renderFireList();
     render2DFires();
+    renderZoneHazards();
     if (state.userLoc) {
       setUserLocation(state.userLoc.x, state.userLoc.y, null);
     } else {
       rebuild3DRouteGeometry();
+    }
+  }
+
+  function renderZoneHazards() {
+    if (!zoneHazardListEl) return;
+    const stats = computeZoneHazards(state.fires);
+    const maxHaz = stats.reduce((m, s) => Math.max(m, s.hazard), 0);
+    const affectedCount = stats.filter((s) => s.hazard > 0.2).length;
+
+    if (zoneStatusBadge) {
+      zoneStatusBadge.hidden = affectedCount === 0;
+      zoneStatusBadge.classList.toggle("is-danger", maxHaz >= 150);
+      zoneStatusBadge.textContent = `${affectedCount}/8`;
+    }
+
+    const barScale = Math.max(300, maxHaz);
+    zoneHazardListEl.innerHTML = "";
+    for (const { zone, hazard } of stats) {
+      const card = document.createElement("div");
+      card.className = "zone-card";
+      if (hazard >= 150) card.classList.add("is-danger");
+      else if (hazard > 0.2) card.classList.add("is-warn");
+      card.style.setProperty("--zone-swatch", zone.swatch);
+      const pct = hazard > 0.2 ? Math.min(100, Math.max(8, (hazard / barScale) * 100)) : 0;
+      card.style.setProperty("--zone-pct", `${pct.toFixed(1)}%`);
+      card.title = `${zone.name}: ${hazard.toFixed(1)}`;
+      card.setAttribute("aria-label", `${zone.name} hazard ${hazard.toFixed(1)}`);
+
+      const left = document.createElement("span");
+      left.className = "zone-card-left";
+      const dot = document.createElement("span");
+      dot.className = "zone-swatch";
+      const nameEl = document.createElement("span");
+      nameEl.className = "zone-name";
+      nameEl.textContent = zone.name.replace("Zone ", "Z");
+      left.appendChild(dot);
+      left.appendChild(nameEl);
+
+      const valEl = document.createElement("strong");
+      valEl.className = "zone-value";
+      valEl.textContent = hazard.toFixed(1);
+
+      card.appendChild(left);
+      card.appendChild(valEl);
+
+      card.addEventListener("mouseenter", () => {
+        const poly = zoneSvgPolys.get(zone.id);
+        if (poly) poly.classList.add("is-highlighted");
+      });
+      card.addEventListener("mouseleave", () => {
+        const poly = zoneSvgPolys.get(zone.id);
+        if (poly) poly.classList.remove("is-highlighted");
+      });
+
+      zoneHazardListEl.appendChild(card);
     }
   }
 
@@ -2866,7 +3101,8 @@
     state.fires.forEach((f, idx) => {
       const chip = document.createElement("span");
       chip.className = "fire-chip";
-      chip.textContent = `Fire ${idx + 1} · ${f.density}%`;
+      chip.title = `Fire ${idx + 1} · ${f.density}%`;
+      chip.textContent = `${f.density}%`;
       const rm = document.createElement("button");
       rm.type = "button";
       rm.title = "Remove fire";
@@ -2880,10 +3116,7 @@
 
   fireDensitySlider.addEventListener("input", () => {
     state.fireDensity = parseInt(fireDensitySlider.value, 10);
-    fireDensityReadout.textContent = `${state.fireDensity}% · ${densityLabel(state.fireDensity)}`;
-    if (state.placingFire) {
-      fireHint.textContent = `Fire mode (${state.fireDensity}%): Click on the floor plan to add fire, or click an existing fire icon to remove it.`;
-    }
+    fireDensityReadout.textContent = `${state.fireDensity}%`;
   });
 
   btnAddFire.addEventListener("click", () => {
@@ -2925,27 +3158,22 @@
     const isHaz = res.best.isDangerous;
 
     routeSummary.classList.toggle("is-hazardous", isHaz);
-    summaryExitName.textContent = res.best.exit.name;
-    summaryStatusPill.textContent = isHaz ? "Safer of 2" : "Safe";
-    summaryDistance.textContent = `${bestM.toFixed(1)} m`;
-    summaryTime.textContent = `${walkSec} sec`;
+    const shortExit = (ex) => (ex.id === "exit-nw" ? "Exit 1 · NW" : "Exit 2 · SE");
+    summaryExitName.textContent = shortExit(res.best.exit);
+    summaryStatusPill.textContent = isHaz ? "Safer" : "Safe";
+    summaryDistance.textContent = `${bestM.toFixed(1)}m`;
+    summaryTime.textContent = `${walkSec}s`;
     summaryHazard.textContent = res.best.hazard.toFixed(1);
 
     const alt = res.all[1];
     if (alt && alt.reachable) {
       const altM = alt.lengthPx / PIXELS_PER_METER;
       if (res.bothDangerous) {
-        const diff = alt.hazard - res.best.hazard;
-        if (diff > 0.05) {
-          exitCompare.textContent = `Both exits hazardous · ${alt.exit.name}: ${altM.toFixed(1)} m, Hazard ${alt.hazard.toFixed(1)} (+${diff.toFixed(1)} higher risk)`;
-        } else {
-          exitCompare.textContent = `Both exits hazardous · Chose shorter exit (${alt.exit.name}: ${altM.toFixed(1)} m, Hazard ${alt.hazard.toFixed(1)})`;
-        }
+        exitCompare.textContent = `${shortExit(alt.exit)} · ${altM.toFixed(1)}m · ${alt.hazard.toFixed(1)}`;
       } else if (alt.isDangerous) {
-        exitCompare.textContent = `Avoided ${alt.exit.name} (${altM.toFixed(1)} m · Hazard ${alt.hazard.toFixed(1)})`;
+        exitCompare.textContent = `${shortExit(alt.exit)} · Risk ${alt.hazard.toFixed(1)}`;
       } else {
-        const saved = (altM - bestM).toFixed(1);
-        exitCompare.textContent = `${alt.exit.name}: ${altM.toFixed(1)} m · Safe (+${saved} m longer)`;
+        exitCompare.textContent = `${shortExit(alt.exit)} · +${(altM - bestM).toFixed(1)}m`;
       }
     } else {
       exitCompare.textContent = "";
@@ -2991,6 +3219,11 @@
   btnTogglePanel.addEventListener("click", () => {
     const collapsed = navPanel.classList.toggle("is-collapsed");
     btnTogglePanel.setAttribute("aria-expanded", String(!collapsed));
+  });
+
+  btnToggleZonePanel.addEventListener("click", () => {
+    const collapsed = zonePanel.classList.toggle("is-collapsed");
+    btnToggleZonePanel.setAttribute("aria-expanded", String(!collapsed));
   });
 
   btnToggleFirePanel.addEventListener("click", () => {
@@ -3135,8 +3368,10 @@
 
   // Boot
   buildNavigationGrid();
+  buildZoneSamples();
   populateLocationSelect();
   render2DPlan();
+  renderZoneHazards();
   update2DCameraTransform();
   initWebGL();
   setMode("2d");
