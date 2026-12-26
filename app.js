@@ -1101,7 +1101,7 @@
   // 3. APPLICATION STATE
   // --------------------------------------------------------------------------
   const state = {
-    mode: "split",
+    mode: "2d",
     wallHeightScale: 1.0,
     doorsOpen: true,
     doorAnim: 1.0,
@@ -1324,6 +1324,7 @@
       // Soft diffused octagonal heat-hazard zone (no circle elements)
       fireLayer.appendChild(
         svgEl("polygon", {
+          class: "fire-zone-visual",
           points: ptsToStr(octagonPoints(f.x, f.y, maxR * 0.92)),
           fill: "#ef4444",
           "fill-opacity": (0.10 + 0.18 * d).toFixed(2),
@@ -1334,6 +1335,7 @@
       // Core danger zone polygon
       fireLayer.appendChild(
         svgEl("polygon", {
+          class: "fire-zone-visual",
           points: ptsToStr(octagonPoints(f.x, f.y, coreR)),
           fill: "#f97316",
           "fill-opacity": (0.22 + 0.24 * d).toFixed(2),
@@ -1344,11 +1346,29 @@
         })
       );
 
-      // Crisp layered flame icon scaled by density
+      // Crisp layered flame icon scaled by density (clickable to remove)
       const s = 0.72 + 0.85 * d;
       const g = svgEl("g", {
+        class: "fire-marker",
+        "data-fire-id": f.id,
         transform: `translate(${f.x.toFixed(1)} ${f.y.toFixed(1)}) scale(${s.toFixed(2)})`,
       });
+      const titleEl = svgEl("title");
+      titleEl.textContent = `Click to remove fire (${f.density}%)`;
+      g.appendChild(titleEl);
+
+      // Transparent hitbox around flame logo for effortless click-to-remove
+      g.appendChild(
+        svgEl("rect", {
+          x: -14,
+          y: -18,
+          width: 28,
+          height: 34,
+          rx: 6,
+          fill: "transparent",
+        })
+      );
+
       const animG = svgEl("g", { class: "fire-flame-group" });
       // Outer flame
       animG.appendChild(
@@ -1375,6 +1395,31 @@
         })
       );
       g.appendChild(animG);
+
+      // Hover-visible remove badge (rounded square + X, no circle elements)
+      const badgeG = svgEl("g", { class: "fire-remove-badge" });
+      badgeG.appendChild(
+        svgEl("rect", {
+          x: 5,
+          y: -19,
+          width: 11,
+          height: 11,
+          rx: 3,
+          fill: "#181c24",
+          stroke: "#ffffff",
+          "stroke-width": 1.1,
+        })
+      );
+      badgeG.appendChild(
+        svgEl("path", {
+          d: "M 8.2 -15.8 L 12.8 -11.2 M 12.8 -15.8 L 8.2 -11.2",
+          stroke: "#ffffff",
+          "stroke-width": 1.4,
+          "stroke-linecap": "round",
+        })
+      );
+      g.appendChild(badgeG);
+
       fireLayer.appendChild(g);
     }
   }
@@ -1638,7 +1683,10 @@
     vp.addEventListener("pointerup", (e) => {
       if (dragging && !moved) {
         const pt = clientToPlan2D(e.clientX, e.clientY);
-        if (pointInPolygon(pt.x, pt.y, OUTER_FOOTPRINT)) {
+        const hitFire = findFireAtPoint(pt.x, pt.y);
+        if (hitFire) {
+          removeFireById(hitFire.id);
+        } else if (pointInPolygon(pt.x, pt.y, OUTER_FOOTPRINT)) {
           handleMapPick(pt.x, pt.y);
         }
       }
@@ -2688,11 +2736,14 @@
   const exitCompare = document.getElementById("exit-compare");
   const routeError = document.getElementById("route-error");
 
+  const firePanel = document.getElementById("fire-panel");
+  const btnToggleFirePanel = document.getElementById("btn-toggle-fire-panel");
   const fireDensitySlider = document.getElementById("fire-density");
   const fireDensityReadout = document.getElementById("fire-density-readout");
   const btnAddFire = document.getElementById("btn-add-fire");
   const btnClearFires = document.getElementById("btn-clear-fires");
   const fireListEl = document.getElementById("fire-list");
+  const fireHint = document.getElementById("fire-hint");
   const navHint = document.getElementById("nav-hint");
 
   const modeButtons = document.querySelectorAll("[data-mode-btn]");
@@ -2732,17 +2783,37 @@
     return "Severe";
   }
 
+  function findFireAtPoint(x, y) {
+    let best = null;
+    let bestDist = Infinity;
+    for (const f of state.fires) {
+      const s = 0.72 + 0.85 * (f.density / 100);
+      const hitR = Math.max(15, 16 * s);
+      const dist = Math.hypot(x - f.x, y - f.y);
+      if (dist <= hitR && dist < bestDist) {
+        best = f;
+        bestDist = dist;
+      }
+    }
+    return best;
+  }
+
   function setFirePlacementMode(active) {
     state.placingFire = active;
     btnAddFire.setAttribute("aria-pressed", String(active));
     workspace.classList.toggle("is-placing-fire", active);
-    navHint.classList.toggle("is-fire-mode", active);
-    navHint.textContent = active
-      ? `Fire mode (${state.fireDensity}%): Click on the 2D or 3D floor plan to add fire.`
-      : "Tip: Click anywhere on the 2D or 3D floor plan to set your location.";
+    fireHint.classList.toggle("is-fire-mode", active);
+    fireHint.textContent = active
+      ? `Fire mode (${state.fireDensity}%): Click on the floor plan to add fire, or click an existing fire icon to remove it.`
+      : "Click Add Fire to place fires, or click any fire icon on the plan to remove it.";
   }
 
   function handleMapPick(x, y) {
+    const hitFire = findFireAtPoint(x, y);
+    if (hitFire) {
+      removeFireById(hitFire.id);
+      return;
+    }
     if (state.placingFire) {
       addFireAt(x, y, state.fireDensity);
     } else {
@@ -2811,7 +2882,7 @@
     state.fireDensity = parseInt(fireDensitySlider.value, 10);
     fireDensityReadout.textContent = `${state.fireDensity}% · ${densityLabel(state.fireDensity)}`;
     if (state.placingFire) {
-      navHint.textContent = `Fire mode (${state.fireDensity}%): Click on the 2D or 3D floor plan to add fire.`;
+      fireHint.textContent = `Fire mode (${state.fireDensity}%): Click on the floor plan to add fire, or click an existing fire icon to remove it.`;
     }
   });
 
@@ -2920,6 +2991,11 @@
   btnTogglePanel.addEventListener("click", () => {
     const collapsed = navPanel.classList.toggle("is-collapsed");
     btnTogglePanel.setAttribute("aria-expanded", String(!collapsed));
+  });
+
+  btnToggleFirePanel.addEventListener("click", () => {
+    const collapsed = firePanel.classList.toggle("is-collapsed");
+    btnToggleFirePanel.setAttribute("aria-expanded", String(!collapsed));
   });
 
   function setMode(mode) {
@@ -3063,6 +3139,6 @@
   render2DPlan();
   update2DCameraTransform();
   initWebGL();
-  setMode("split");
+  setMode("2d");
   requestAnimationFrame(tick);
 })();

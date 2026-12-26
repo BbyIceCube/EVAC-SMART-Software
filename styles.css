@@ -159,16 +159,37 @@ body {
   transform-box: fill-box;
   transform-origin: center bottom;
   animation: flameFlicker 0.65s ease-in-out infinite;
+  transition: filter 140ms ease;
 }
 
-/* Top-Left Exit Finder Panel */
-.nav-panel {
+#plan-route-layer,
+.fire-zone-visual {
+  pointer-events: none;
+}
+
+.fire-marker {
+  cursor: pointer;
+  pointer-events: all;
+}
+
+.fire-marker .fire-remove-badge {
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+
+.fire-marker:hover .fire-remove-badge {
+  opacity: 1;
+}
+
+.fire-marker:hover .fire-flame-group {
+  filter: drop-shadow(0 0 4px rgba(239, 68, 68, 0.9));
+}
+
+/* Floating Side Panels (Exit Finder on Top-Left, Fire Hazard on Top-Right) */
+.nav-panel,
+.fire-panel {
   position: fixed;
-  top: 16px;
-  left: 16px;
   z-index: 20;
-  width: 280px;
-  max-height: calc(100vh - 94px);
   display: flex;
   flex-direction: column;
   border-radius: 14px;
@@ -180,6 +201,21 @@ body {
   overflow: hidden;
 }
 
+.nav-panel {
+  top: 16px;
+  left: 16px;
+  width: 272px;
+  max-height: calc(100vh - 94px);
+}
+
+.fire-panel {
+  top: 68px;
+  right: 16px;
+  width: 256px;
+  max-height: calc(100vh - 146px);
+  border-color: light-dark(rgba(220, 38, 38, 0.22), rgba(255, 87, 68, 0.26));
+}
+
 .nav-header {
   display: flex;
   align-items: center;
@@ -189,15 +225,18 @@ body {
   flex-shrink: 0;
 }
 
-.nav-panel.is-collapsed .nav-header {
+.nav-panel.is-collapsed .nav-header,
+.fire-panel.is-collapsed .nav-header {
   border-bottom-color: transparent;
 }
 
-.nav-panel.is-collapsed .nav-body {
+.nav-panel.is-collapsed .nav-body,
+.fire-panel.is-collapsed .nav-body {
   display: none;
 }
 
-.nav-panel.is-collapsed .chevron-icon {
+.nav-panel.is-collapsed .chevron-icon,
+.fire-panel.is-collapsed .chevron-icon {
   transform: rotate(180deg);
 }
 
@@ -217,6 +256,10 @@ body {
 
 .nav-title svg {
   color: var(--exit);
+}
+
+.nav-title.fire-title svg {
+  color: var(--fire);
 }
 
 .nav-body {
@@ -714,7 +757,11 @@ body {
     flex: 0 0 1px;
   }
   .nav-panel {
-    width: 245px;
+    width: 225px;
+  }
+  .fire-panel {
+    width: 215px;
+    top: 66px;
   }
   .slider-control input[type="range"] {
     width: 56px;

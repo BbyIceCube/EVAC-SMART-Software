@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <main class="workspace" data-mode="split" id="workspace">
+  <main class="workspace" data-mode="2d" id="workspace">
     <!-- 2D Architectural View -->
     <section class="viewport viewport-2d" id="viewport-2d" aria-label="2D Floor Plan">
       <svg id="plan-svg" class="plan-svg" viewBox="0 0 1038 780" preserveAspectRatio="xMidYMid meet" role="img" aria-label="2D architectural floor plan">
@@ -59,8 +59,8 @@
       <canvas id="plan-canvas" class="plan-canvas"></canvas>
     </section>
 
-    <!-- Top-Left Evacuation / Location & Fire Panel -->
-    <section class="nav-panel" id="nav-panel" aria-label="Current location, fire hazard, and exit routing">
+    <!-- Top-Left Find Path / Exit Finder Box -->
+    <section class="nav-panel" id="nav-panel" aria-label="Current location and exit routing">
       <header class="nav-header">
         <div class="nav-title">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -100,31 +100,7 @@
           </div>
         </form>
 
-        <!-- Fire Hazard Controls -->
-        <div class="fire-section">
-          <div class="fire-header-row">
-            <span class="field-label">Fire Hazard</span>
-            <span class="fire-density-readout" id="fire-density-readout">60% · High</span>
-          </div>
-
-          <div class="fire-density-row">
-            <input type="range" id="fire-density" min="10" max="100" step="5" value="60" aria-label="Fire density percentage">
-          </div>
-
-          <div class="fire-actions">
-            <button type="button" class="fire-btn" id="btn-add-fire" aria-pressed="false">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
-                <path d="M12.5 2.2c.4 3.1-1.9 4.7-2.8 6.4-.8 1.4-.7 3 .2 4.1.2-1 .9-1.9 1.9-2.4-.2 1.8 1 3 2.1 4.1 1.4 1.3 1.7 3.5.4 5.1 2.9-1.2 4.7-4 4.7-7.1 0-4.3-3.1-7.4-6.5-10.2ZM11.9 21.8c-3.9 0-6.9-3-6.9-6.9 0-3.2 2-5.8 4.4-8.1-.1 1.7.5 3.1 1.5 4.2-.8.9-1.1 2.2-.7 3.4.5 1.5 2 2.4 3.5 2.1 1.4-.3 2.4-1.5 2.3-3 1.4 1.3 2 3.3 1.2 5.1-.9 2-3 3.2-5.3 3.2Z"/>
-              </svg>
-              <span>Add Fire</span>
-            </button>
-            <button type="button" class="ghost-btn" id="btn-clear-fires" hidden>Clear Fires</button>
-          </div>
-
-          <div class="fire-list" id="fire-list" hidden></div>
-        </div>
-
-        <p class="nav-hint" id="nav-hint">Tip: Click anywhere on the 2D or 3D floor plan to set your location.</p>
+        <p class="nav-hint" id="nav-hint">Tip: Click anywhere on the floor plan to set your location.</p>
 
         <div class="route-summary" id="route-summary" hidden>
           <div class="summary-top-row">
@@ -152,12 +128,54 @@
       </div>
     </section>
 
+    <!-- Separate Top-Right Fire Hazard Box -->
+    <section class="fire-panel" id="fire-panel" aria-label="Fire hazard controls">
+      <header class="nav-header">
+        <div class="nav-title fire-title">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+            <path d="M12.5 2.2c.4 3.1-1.9 4.7-2.8 6.4-.8 1.4-.7 3 .2 4.1.2-1 .9-1.9 1.9-2.4-.2 1.8 1 3 2.1 4.1 1.4 1.3 1.7 3.5.4 5.1 2.9-1.2 4.7-4 4.7-7.1 0-4.3-3.1-7.4-6.5-10.2ZM11.9 21.8c-3.9 0-6.9-3-6.9-6.9 0-3.2 2-5.8 4.4-8.1-.1 1.7.5 3.1 1.5 4.2-.8.9-1.1 2.2-.7 3.4.5 1.5 2 2.4 3.5 2.1 1.4-.3 2.4-1.5 2.3-3 1.4 1.3 2 3.3 1.2 5.1-.9 2-3 3.2-5.3 3.2Z"/>
+          </svg>
+          <span>Fire Hazard</span>
+        </div>
+        <button type="button" class="icon-btn sm" id="btn-toggle-fire-panel" title="Collapse or expand fire panel" aria-expanded="true" aria-label="Toggle Fire Hazard panel">
+          <svg class="chevron-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 15l-6-6-6 6"></path>
+          </svg>
+        </button>
+      </header>
+
+      <div class="nav-body" id="fire-body">
+        <div class="fire-header-row">
+          <span class="field-label">Intensity</span>
+          <span class="fire-density-readout" id="fire-density-readout">60% · High</span>
+        </div>
+
+        <div class="fire-density-row">
+          <input type="range" id="fire-density" min="10" max="100" step="5" value="60" aria-label="Fire density percentage">
+        </div>
+
+        <div class="fire-actions">
+          <button type="button" class="fire-btn" id="btn-add-fire" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+              <path d="M12.5 2.2c.4 3.1-1.9 4.7-2.8 6.4-.8 1.4-.7 3 .2 4.1.2-1 .9-1.9 1.9-2.4-.2 1.8 1 3 2.1 4.1 1.4 1.3 1.7 3.5.4 5.1 2.9-1.2 4.7-4 4.7-7.1 0-4.3-3.1-7.4-6.5-10.2ZM11.9 21.8c-3.9 0-6.9-3-6.9-6.9 0-3.2 2-5.8 4.4-8.1-.1 1.7.5 3.1 1.5 4.2-.8.9-1.1 2.2-.7 3.4.5 1.5 2 2.4 3.5 2.1 1.4-.3 2.4-1.5 2.3-3 1.4 1.3 2 3.3 1.2 5.1-.9 2-3 3.2-5.3 3.2Z"/>
+            </svg>
+            <span>Add Fire</span>
+          </button>
+          <button type="button" class="ghost-btn" id="btn-clear-fires" hidden>Clear Fires</button>
+        </div>
+
+        <p class="nav-hint" id="fire-hint">Click Add Fire to place fires, or click any fire icon on the plan to remove it.</p>
+
+        <div class="fire-list" id="fire-list" hidden></div>
+      </div>
+    </section>
+
     <!-- Top-Right Compact Controls -->
     <nav class="toolbar-top" aria-label="View controls">
       <div class="segmented" role="tablist" aria-label="Display mode">
-        <button type="button" class="seg-btn" data-mode-btn="2d" role="tab" aria-selected="false">2D</button>
+        <button type="button" class="seg-btn is-active" data-mode-btn="2d" role="tab" aria-selected="true">2D</button>
         <button type="button" class="seg-btn" data-mode-btn="3d" role="tab" aria-selected="false">3D</button>
-        <button type="button" class="seg-btn is-active" data-mode-btn="split" role="tab" aria-selected="true">Split</button>
+        <button type="button" class="seg-btn" data-mode-btn="split" role="tab" aria-selected="false">Split</button>
       </div>
 
       <button type="button" class="icon-btn" id="btn-theme" title="Toggle light/dark theme" aria-label="Toggle color theme">
@@ -188,7 +206,7 @@
         <input type="range" id="wall-height" min="0.15" max="1.6" step="0.01" value="1" aria-label="Wall height">
       </label>
 
-      <span class="divider" aria-hidden="true"></span>
+      <span class="divider only-3d" aria-hidden="true"></span>
 
       <button type="button" class="chip-btn" id="btn-doors" title="Toggle doors open or closed" aria-pressed="true">Doors</button>
       <button type="button" class="chip-btn only-3d" id="btn-orbit" title="Toggle slow turntable rotation" aria-pressed="false">Orbit</button>
