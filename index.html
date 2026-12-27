@@ -186,6 +186,31 @@
       </button>
     </nav>
 
+    <!-- Mobile Top Path & Fire Widget Bar (<= 860px) -->
+    <nav class="glass-pill mobile-top-bar" id="mobile-top-bar" aria-label="Path and Fire widgets">
+      <button type="button" class="mobile-tab" data-sheet-btn="path" aria-expanded="false" aria-controls="nav-panel">
+        <svg class="icon-exit" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="3 11 22 2 13 21 11 13 3 11"></polygon>
+        </svg>
+        <span>Path</span>
+        <span class="tab-dot" id="mobile-path-dot" hidden aria-hidden="true"></span>
+        <svg class="tab-chevron" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 9l6 6 6-6"></path>
+        </svg>
+      </button>
+
+      <button type="button" class="mobile-tab" data-sheet-btn="fire" aria-expanded="false" aria-controls="fire-panel">
+        <svg class="icon-fire" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+          <path d="M12.5 2.2c.4 3.1-1.9 4.7-2.8 6.4-.8 1.4-.7 3 .2 4.1.2-1 .9-1.9 1.9-2.4-.2 1.8 1 3 2.1 4.1 1.4 1.3 1.7 3.5.4 5.1 2.9-1.2 4.7-4 4.7-7.1 0-4.3-3.1-7.4-6.5-10.2ZM11.9 21.8c-3.9 0-6.9-3-6.9-6.9 0-3.2 2-5.8 4.4-8.1-.1 1.7.5 3.1 1.5 4.2-.8.9-1.1 2.2-.7 3.4.5 1.5 2 2.4 3.5 2.1 1.4-.3 2.4-1.5 2.3-3 1.4 1.3 2 3.3 1.2 5.1-.9 2-3 3.2-5.3 3.2Z"/>
+        </svg>
+        <span id="mobile-fire-tab-label">Fire</span>
+        <span class="tab-badge is-fire" id="mobile-fire-badge" hidden></span>
+        <svg class="tab-chevron" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 9l6 6 6-6"></path>
+        </svg>
+      </button>
+    </nav>
+
     <!-- Separate Right Glass Box (Desktop) / Bottom Sheet (Mobile): Fire -->
     <section class="glass-card fire-panel" id="fire-panel" data-sheet="fire" aria-label="Fire controls">
       <div class="sheet-handle" aria-hidden="true"></div>
@@ -234,60 +259,9 @@
       <span class="mobile-pill-badge" id="mobile-route-badge">Safe</span>
     </button>
 
-    <!-- Floating Camera & Map Tools Dock -->
-    <aside class="glass-pill toolbar-bottom" aria-label="Camera controls">
-      <div class="control-group only-3d">
-        <button type="button" class="chip-btn is-active" data-preset="iso" title="Isometric">Iso</button>
-        <button type="button" class="chip-btn" data-preset="persp" title="Angle">Angle</button>
-        <button type="button" class="chip-btn" data-preset="top" title="Top">Top</button>
-      </div>
-
-      <span class="divider only-3d" aria-hidden="true"></span>
-
-      <label class="slider-control only-3d" title="Wall height">
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"></path>
-        </svg>
-        <input type="range" id="wall-height" min="0.15" max="1.6" step="0.01" value="1" aria-label="Wall height">
-      </label>
-
-      <span class="divider only-3d" aria-hidden="true"></span>
-
-      <button type="button" class="icon-btn sm only-2d" id="btn-rotate" title="Rotate 90°" aria-label="Rotate floor plan 90 degrees" aria-pressed="false">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path>
-          <path d="M21 3v5h-5"></path>
-        </svg>
-      </button>
-
-      <button type="button" class="chip-btn" id="btn-doors" title="Toggle doors" aria-pressed="true">Doors</button>
-      <button type="button" class="chip-btn only-3d" id="btn-orbit" title="Toggle orbit" aria-pressed="false">Orbit</button>
-
-      <span class="divider" aria-hidden="true"></span>
-
-      <div class="control-group">
-        <button type="button" class="icon-btn sm" id="btn-zoom-out" title="Zoom out" aria-label="Zoom out">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"></path></svg>
-        </button>
-        <button type="button" class="icon-btn sm" id="btn-zoom-in" title="Zoom in" aria-label="Zoom in">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
-        </button>
-        <button type="button" class="icon-btn sm" id="btn-reset" title="Reset view" aria-label="Reset view">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>
-        </button>
-      </div>
-    </aside>
-
-    <!-- Mobile Bottom Sheet Tab Bar (<= 860px) -->
-    <nav class="glass-pill mobile-sheet-bar" id="mobile-sheet-bar" aria-label="Mobile controls">
-      <button type="button" class="mobile-tab" data-sheet-btn="path" aria-expanded="false">
-        <svg class="icon-exit" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polygon points="3 11 22 2 13 21 11 13 3 11"></polygon>
-        </svg>
-        <span>Path</span>
-      </button>
-
-      <button type="button" class="mobile-tab" data-sheet-btn="zones" aria-expanded="false">
+    <!-- Bottom Dock: Mobile Zones Trigger + Floating Camera & Map Tools -->
+    <div class="bottom-dock">
+      <button type="button" class="glass-pill mobile-zone-trigger" data-sheet-btn="zones" aria-expanded="false" aria-controls="zone-panel">
         <svg class="icon-zone" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
           <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
@@ -298,14 +272,49 @@
         <span class="tab-badge" id="mobile-zone-badge" hidden></span>
       </button>
 
-      <button type="button" class="mobile-tab" data-sheet-btn="fire" aria-expanded="false">
-        <svg class="icon-fire" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-          <path d="M12.5 2.2c.4 3.1-1.9 4.7-2.8 6.4-.8 1.4-.7 3 .2 4.1.2-1 .9-1.9 1.9-2.4-.2 1.8 1 3 2.1 4.1 1.4 1.3 1.7 3.5.4 5.1 2.9-1.2 4.7-4 4.7-7.1 0-4.3-3.1-7.4-6.5-10.2ZM11.9 21.8c-3.9 0-6.9-3-6.9-6.9 0-3.2 2-5.8 4.4-8.1-.1 1.7.5 3.1 1.5 4.2-.8.9-1.1 2.2-.7 3.4.5 1.5 2 2.4 3.5 2.1 1.4-.3 2.4-1.5 2.3-3 1.4 1.3 2 3.3 1.2 5.1-.9 2-3 3.2-5.3 3.2Z"/>
-        </svg>
-        <span id="mobile-fire-tab-label">Fire</span>
-        <span class="tab-badge is-fire" id="mobile-fire-badge" hidden></span>
-      </button>
-    </nav>
+      <aside class="glass-pill toolbar-bottom" aria-label="Camera controls">
+        <div class="control-group only-3d">
+          <button type="button" class="chip-btn is-active" data-preset="iso" title="Isometric">Iso</button>
+          <button type="button" class="chip-btn" data-preset="persp" title="Angle">Angle</button>
+          <button type="button" class="chip-btn" data-preset="top" title="Top">Top</button>
+        </div>
+
+        <span class="divider only-3d" aria-hidden="true"></span>
+
+        <label class="slider-control only-3d" title="Wall height">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"></path>
+          </svg>
+          <input type="range" id="wall-height" min="0.15" max="1.6" step="0.01" value="1" aria-label="Wall height">
+        </label>
+
+        <span class="divider only-3d" aria-hidden="true"></span>
+
+        <button type="button" class="icon-btn sm only-2d" id="btn-rotate" title="Rotate 90°" aria-label="Rotate floor plan 90 degrees" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path>
+            <path d="M21 3v5h-5"></path>
+          </svg>
+        </button>
+
+        <button type="button" class="chip-btn" id="btn-doors" title="Toggle doors" aria-pressed="true">Doors</button>
+        <button type="button" class="chip-btn only-3d" id="btn-orbit" title="Toggle orbit" aria-pressed="false">Orbit</button>
+
+        <span class="divider" aria-hidden="true"></span>
+
+        <div class="control-group">
+          <button type="button" class="icon-btn sm" id="btn-zoom-out" title="Zoom out" aria-label="Zoom out">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"></path></svg>
+          </button>
+          <button type="button" class="icon-btn sm" id="btn-zoom-in" title="Zoom in" aria-label="Zoom in">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+          </button>
+          <button type="button" class="icon-btn sm" id="btn-reset" title="Reset view" aria-label="Reset view">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>
+          </button>
+        </div>
+      </aside>
+    </div>
   </main>
 
   <script src="app.js"></script>

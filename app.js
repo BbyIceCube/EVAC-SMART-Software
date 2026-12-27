@@ -3068,6 +3068,7 @@
   const mobileZoneBadge = document.getElementById("mobile-zone-badge");
   const mobileFireBadge = document.getElementById("mobile-fire-badge");
   const mobileFireTabLabel = document.getElementById("mobile-fire-tab-label");
+  const mobilePathDot = document.getElementById("mobile-path-dot");
 
   const modeButtons = document.querySelectorAll("[data-mode-btn]");
   const presetButtons = document.querySelectorAll("[data-preset]");
@@ -3133,6 +3134,7 @@
   function setMobileSheet(sheetName) {
     state.mobileSheet = sheetName;
     workspace.classList.toggle("has-mobile-sheet", Boolean(sheetName));
+    workspace.classList.toggle("has-top-sheet", sheetName === "path" || sheetName === "fire");
     mobileSheetCards.forEach((card) => {
       card.classList.toggle("is-mobile-open", card.dataset.sheet === sheetName);
     });
@@ -3394,6 +3396,10 @@
       mobileRouteText.textContent = `${shortExit(res.best.exit)} · ${bestM.toFixed(1)}m`;
       mobileRouteBadge.textContent = isHaz ? "Safer" : "Safe";
     }
+    if (mobilePathDot) {
+      mobilePathDot.hidden = false;
+      mobilePathDot.classList.toggle("is-hazardous", isHaz);
+    }
 
     render2DRouteOverlay();
     rebuild3DRouteGeometry();
@@ -3408,6 +3414,7 @@
     routeSummary.hidden = true;
     routeError.hidden = true;
     if (mobileRoutePill) mobileRoutePill.hidden = true;
+    if (mobilePathDot) mobilePathDot.hidden = true;
     render2DRouteOverlay();
     rebuild3DRouteGeometry();
   }
@@ -3471,6 +3478,12 @@
       setMobileSheet(state.mobileSheet === "path" ? null : "path");
     });
   }
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && state.mobileSheet) {
+      setMobileSheet(null);
+    }
+  });
 
   if (btnRotate) {
     btnRotate.addEventListener("click", () => {
