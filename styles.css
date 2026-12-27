@@ -1,6 +1,6 @@
 /* ============================================================================
-   EVAC-SMART — Minimalist Frosted Glass UI
-   UI/UX Pro Max: Spatial Glassmorphism + Minimal Text + WCAG Contrast
+   EVAC-SMART — Responsive Minimalist Frosted Glass UI
+   UI/UX Pro Max: Spatial Glassmorphism + Mobile-Ready Touch Sheets + Auto-Rotate
    ============================================================================ */
 
 :root {
@@ -8,14 +8,20 @@
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
+  /* Safe Area Insets (iOS/Android notch & gesture bar) */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+
   /* Canvas & Ambient Backdrop */
   --bg: light-dark(#eef1f6, #090d16);
   --grid-minor: light-dark(#e2e7ef, #151d2b);
   --grid-major: light-dark(#d3dbe7, #1f2a3d);
 
   /* Multi-Layer Frosted Glass Surfaces */
-  --glass-bg: light-dark(rgba(255, 255, 255, 0.56), rgba(15, 21, 34, 0.50));
-  --glass-bg-elevated: light-dark(rgba(255, 255, 255, 0.78), rgba(26, 35, 54, 0.74));
+  --glass-bg: light-dark(rgba(255, 255, 255, 0.56), rgba(15, 21, 34, 0.52));
+  --glass-bg-elevated: light-dark(rgba(255, 255, 255, 0.80), rgba(26, 35, 54, 0.76));
   --glass-field: light-dark(rgba(255, 255, 255, 0.48), rgba(255, 255, 255, 0.06));
   --glass-hover: light-dark(rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.10));
   --glass-border: light-dark(rgba(255, 255, 255, 0.76), rgba(255, 255, 255, 0.14));
@@ -60,6 +66,7 @@
 *::before,
 *::after {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html,
@@ -69,6 +76,7 @@ body {
   width: 100%;
   height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
@@ -79,6 +87,12 @@ body {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+button,
+select,
+input {
+  touch-action: manipulation;
 }
 
 /* ============================================================================
@@ -93,7 +107,6 @@ body {
   background: var(--bg);
 }
 
-/* Soft ambient atmospheric wash so frosted glass panels catch real luminous depth */
 .workspace::before {
   content: "";
   position: fixed;
@@ -138,7 +151,8 @@ body {
 }
 
 .workspace[data-mode="3d"] .viewport-2d,
-.workspace[data-mode="3d"] .split-divider {
+.workspace[data-mode="3d"] .split-divider,
+.workspace[data-mode="3d"] .only-2d {
   display: none;
 }
 
@@ -219,6 +233,13 @@ body {
   opacity: 1;
 }
 
+/* On touch devices without hover, show subtle remove badge directly on fire logos */
+@media (hover: none) {
+  .fire-marker .fire-remove-badge {
+    opacity: 0.92;
+  }
+}
+
 .fire-marker:hover .fire-flame-group {
   filter: drop-shadow(0 0 5px rgba(239, 68, 68, 0.95));
 }
@@ -271,13 +292,17 @@ body {
   border-radius: 14px;
 }
 
+.sheet-handle {
+  display: none;
+}
+
 /* ============================================================================
-   FLOATING LAYOUT ANCHORS
+   DESKTOP FLOATING LAYOUT ANCHORS (> 860px)
    ============================================================================ */
 .left-panels {
   position: fixed;
-  top: 16px;
-  left: 16px;
+  top: calc(16px + var(--safe-top));
+  left: calc(16px + var(--safe-left));
   z-index: 20;
   width: 242px;
   max-height: calc(100vh - 92px);
@@ -297,17 +322,17 @@ body {
 
 .toolbar-top {
   position: fixed;
-  top: 16px;
-  right: 16px;
-  z-index: 20;
+  top: calc(16px + var(--safe-top));
+  right: calc(16px + var(--safe-right));
+  z-index: 25;
   gap: 6px;
   padding: 5px;
 }
 
 .fire-panel {
   position: fixed;
-  top: 68px;
-  right: 16px;
+  top: calc(68px + var(--safe-top));
+  right: calc(16px + var(--safe-right));
   z-index: 20;
   width: 222px;
   max-height: calc(100vh - 144px);
@@ -316,13 +341,18 @@ body {
 
 .toolbar-bottom {
   position: fixed;
-  bottom: 16px;
+  bottom: calc(16px + var(--safe-bottom));
   left: 50%;
   transform: translateX(-50%);
   z-index: 20;
   gap: 5px;
   padding: 5px 7px;
   max-width: calc(100vw - 24px);
+}
+
+.mobile-sheet-bar,
+.mobile-route-pill {
+  display: none;
 }
 
 /* ============================================================================
@@ -412,6 +442,7 @@ body {
   gap: 8px;
   overflow-y: auto;
   scrollbar-width: thin;
+  overscroll-behavior: contain;
 }
 
 /* ============================================================================
@@ -536,7 +567,6 @@ body {
   border-color: light-dark(rgba(220, 38, 38, 0.25), rgba(248, 113, 113, 0.30));
 }
 
-/* Minimal Route Summary */
 .route-summary {
   padding: 9px 10px;
   border-radius: 12px;
@@ -633,7 +663,7 @@ body {
 }
 
 /* ============================================================================
-   ZONES COMPACT GLASS GRID (Left Side)
+   ZONES COMPACT GLASS GRID
    ============================================================================ */
 .zone-body {
   padding: 8px 9px 9px;
@@ -727,11 +757,11 @@ body {
 }
 
 /* ============================================================================
-   FIRE GLASS BOX (Right Side)
+   FIRE GLASS BOX
    ============================================================================ */
 .fire-slider {
   width: 100%;
-  height: 5px;
+  height: 6px;
   accent-color: var(--fire-solid);
   cursor: pointer;
 }
@@ -771,7 +801,7 @@ body {
 .fire-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 6px;
 }
 
 .fire-chip {
@@ -790,8 +820,8 @@ body {
 
 .fire-chip button {
   appearance: none;
-  width: 17px;
-  height: 17px;
+  width: 20px;
+  height: 20px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -799,7 +829,7 @@ body {
   border-radius: 5px;
   background: transparent;
   color: inherit;
-  font: 600 13px/1 var(--font-sans);
+  font: 600 14px/1 var(--font-sans);
   padding: 0;
   cursor: pointer;
   transition: background var(--dur) var(--ease);
@@ -874,7 +904,8 @@ body {
 }
 
 .chip-btn.is-active,
-.chip-btn[aria-pressed="true"] {
+.chip-btn[aria-pressed="true"],
+.icon-btn[aria-pressed="true"] {
   color: var(--accent);
   background: var(--accent-bg);
   border-color: light-dark(rgba(37, 99, 235, 0.22), rgba(96, 165, 250, 0.28));
@@ -882,7 +913,7 @@ body {
 
 .icon-btn {
   appearance: none;
-  border: 0;
+  border: 1px solid transparent;
   background: transparent;
   color: var(--text-muted);
   width: 32px;
@@ -892,7 +923,7 @@ body {
   justify-content: center;
   border-radius: 9px;
   cursor: pointer;
-  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease);
 }
 
 .icon-btn.sm {
@@ -921,7 +952,7 @@ body {
 }
 
 /* ============================================================================
-   THEME ICONS, REDUCED MOTION & RESPONSIVE
+   THEME ICONS & REDUCED MOTION
    ============================================================================ */
 .icon-sun {
   display: none;
@@ -958,30 +989,351 @@ body {
   }
 }
 
-@media (max-width: 768px) {
+/* ============================================================================
+   MOBILE & PORTRAIT TABLET ADAPTIVE LAYOUT (<= 860px)
+   - Full-bleed auto-rotated floor plan with zero panel overlap
+   - Bottom frosted-glass tab dock (>= 44px touch targets) + sliding sheets
+   - 16px mobile inputs to prevent iOS Safari auto-zoom
+   ============================================================================ */
+@media (max-width: 860px) {
   .workspace[data-mode="split"] {
     flex-direction: column;
   }
+
   .workspace[data-mode="split"] .split-divider {
     width: 100%;
     height: 1px;
     flex: 0 0 1px;
   }
-  .left-panels {
-    width: 204px;
-    top: 12px;
-    left: 12px;
-  }
+
+  /* Centered compact top mode/theme pill */
   .toolbar-top {
-    top: 12px;
-    right: 12px;
+    top: calc(10px + var(--safe-top));
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    padding: 4px 5px;
+    gap: 5px;
+    border-radius: 14px;
   }
-  .fire-panel {
-    width: 190px;
-    top: 62px;
-    right: 12px;
+
+  .toolbar-top .seg-btn {
+    min-height: 36px;
+    padding: 8px 13px;
+    font-size: 13px;
   }
-  .slider-control input[type="range"] {
-    width: 54px;
+
+  .toolbar-top .icon-btn.sm {
+    width: 38px;
+    height: 38px;
+  }
+
+  /* Reserve subtle vertical padding so rotated plan breathes between top pill & bottom bars */
+  .viewport-2d {
+    padding: calc(58px + var(--safe-top)) 4px calc(122px + var(--safe-bottom));
+  }
+
+  .workspace[data-mode="split"] .viewport-2d {
+    padding: calc(58px + var(--safe-top)) 4px 6px;
+  }
+
+  /* Transform desktop left/right glass cards into clean on-demand bottom sheets */
+  .left-panels {
+    position: static;
+    width: auto;
+    max-height: none;
+    display: contents;
+  }
+
+  .glass-card[data-sheet] {
+    position: fixed;
+    left: calc(10px + var(--safe-left));
+    right: calc(10px + var(--safe-right));
+    top: auto;
+    bottom: calc(74px + var(--safe-bottom));
+    width: auto;
+    max-width: 520px;
+    margin: 0 auto;
+    max-height: min(56dvh, 420px);
+    z-index: 30;
+    border-radius: 20px;
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+    pointer-events: none;
+    visibility: hidden;
+    transition: opacity 200ms var(--ease), transform 220ms var(--ease), visibility 220ms;
+  }
+
+  .glass-card[data-sheet].is-mobile-open {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+    visibility: visible;
+  }
+
+  /* Never stay collapsed inside an open mobile sheet */
+  .glass-card[data-sheet].is-collapsed .card-body {
+    display: flex;
+  }
+
+  .sheet-handle {
+    display: block;
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--glass-border-subtle);
+    margin: 8px auto 0;
+    flex-shrink: 0;
+  }
+
+  .card-header {
+    padding: 8px 10px 10px 14px;
+  }
+
+  .card-title {
+    font-size: 14px;
+  }
+
+  .card-body {
+    padding: 12px 14px 14px;
+    gap: 10px;
+  }
+
+  /* Touch-friendly >= 44px controls & 16px input text (prevents iOS zoom) */
+  .glass-select {
+    min-height: 44px;
+    font-size: 16px;
+    padding: 10px 34px 10px 12px;
+  }
+
+  .coord-field {
+    min-height: 44px;
+    padding: 8px 11px;
+  }
+
+  .coord-field input {
+    font-size: 16px;
+  }
+
+  .btn-primary,
+  .btn-fire {
+    min-height: 44px;
+    font-size: 14px;
+    border-radius: 12px;
+  }
+
+  .glass-btn,
+  .card-header .icon-btn.sm {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+  }
+
+  .zone-grid {
+    gap: 8px;
+  }
+
+  .zone-card {
+    min-height: 44px;
+    padding: 9px 11px 11px;
+  }
+
+  .zone-name {
+    font-size: 13px;
+  }
+
+  .zone-value {
+    font-size: 12.5px;
+  }
+
+  .fire-slider {
+    height: 28px;
+  }
+
+  .fire-chip {
+    min-height: 34px;
+    padding: 4px 6px 4px 10px;
+    font-size: 12.5px;
+  }
+
+  .fire-chip button {
+    width: 28px;
+    height: 28px;
+  }
+
+  /* Compact floating route pill on mobile when a path is active & sheet is closed */
+  .mobile-route-pill {
+    position: fixed;
+    left: 50%;
+    top: calc(58px + var(--safe-top));
+    transform: translateX(-50%);
+    z-index: 22;
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    color: var(--text);
+    font: 600 12px/1 var(--font-mono);
+    cursor: pointer;
+    max-width: calc(100vw - 24px);
+    white-space: nowrap;
+  }
+
+  .mobile-route-pill[hidden] {
+    display: none;
+  }
+
+  .mobile-pill-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--exit);
+    flex-shrink: 0;
+  }
+
+  .mobile-route-pill.is-hazardous .mobile-pill-dot {
+    background: var(--warn);
+  }
+
+  .mobile-pill-badge {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: var(--exit);
+    color: #ffffff;
+  }
+
+  .mobile-route-pill.is-hazardous .mobile-pill-badge {
+    background: var(--warn);
+    color: #1a1205;
+  }
+
+  /* Camera/Map tools pill sits cleanly above the mobile tab bar, hides while a sheet is open */
+  .toolbar-bottom {
+    bottom: calc(74px + var(--safe-bottom));
+    padding: 4px 6px;
+    gap: 4px;
+    border-radius: 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    transition: opacity 180ms var(--ease), transform 180ms var(--ease);
+  }
+
+  .toolbar-bottom::-webkit-scrollbar {
+    display: none;
+  }
+
+  .toolbar-bottom .icon-btn.sm {
+    width: 38px;
+    height: 38px;
+  }
+
+  .toolbar-bottom .chip-btn {
+    min-height: 38px;
+    padding: 8px 11px;
+    font-size: 12.5px;
+  }
+
+  .workspace.has-mobile-sheet .toolbar-bottom,
+  .workspace.has-mobile-sheet .mobile-route-pill {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(-50%) translateY(8px);
+  }
+
+  /* Bottom 3-Tab Frosted Glass Navigation Bar (>= 48px touch height, 8px gaps) */
+  .mobile-sheet-bar {
+    position: fixed;
+    left: calc(10px + var(--safe-left));
+    right: calc(10px + var(--safe-right));
+    bottom: calc(10px + var(--safe-bottom));
+    max-width: 440px;
+    margin: 0 auto;
+    z-index: 35;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 5px;
+    border-radius: 16px;
+  }
+
+  .mobile-tab {
+    appearance: none;
+    min-height: 46px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--text);
+    font: 600 13px/1 var(--font-sans);
+    cursor: pointer;
+    transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), transform 100ms var(--ease);
+  }
+
+  .mobile-tab:active {
+    transform: scale(0.96);
+  }
+
+  .mobile-tab.is-active {
+    background: var(--glass-bg-elevated);
+    border-color: var(--glass-border);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+  }
+
+  .mobile-tab.is-placing {
+    background: var(--fire-solid);
+    color: #ffffff;
+  }
+
+  .mobile-tab.is-placing .icon-fire {
+    color: #ffffff;
+  }
+
+  .tab-badge {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 5px;
+    border-radius: 999px;
+    background: var(--warn-bg);
+    color: var(--warn);
+  }
+
+  .tab-badge.is-danger,
+  .tab-badge.is-fire {
+    background: var(--fire-bg);
+    color: var(--fire);
+  }
+
+  .mobile-tab.is-placing .tab-badge {
+    background: rgba(255, 255, 255, 0.24);
+    color: #ffffff;
+  }
+}
+
+/* Mobile Landscape Compact Adjustments */
+@media (max-height: 500px) and (max-width: 960px) {
+  .viewport-2d {
+    padding: calc(50px + var(--safe-top)) 8px calc(108px + var(--safe-bottom));
+  }
+
+  .glass-card[data-sheet] {
+    max-height: 60dvh;
+    bottom: calc(64px + var(--safe-bottom));
+  }
+
+  .toolbar-bottom {
+    bottom: calc(64px + var(--safe-bottom));
+  }
+
+  .mobile-tab {
+    min-height: 40px;
   }
 }
